@@ -14,28 +14,6 @@
     anya: { name: "Аня", img: ASSETS + "together/anya.jpg" },
     dima: { name: "Дима", img: ASSETS + "together/dima.jpg" },
   };
-  // Аватар-буква для людей из базы (вход по номеру). Аня и Дима по имени — с их фото, как в сценарии
-  const AV_COLORS = ["#0468FF", "#F5631A", "#1FA67A", "#8A4DFF", "#E0336E", "#0B9BB3"];
-  function avatarFor(name, key) {
-    const n = (name || "?").trim();
-    const low = n.toLowerCase();
-    if (/^(аня|анна|anya|anna)$/.test(low)) return ASSETS + "together/anya.jpg";
-    if (/^(дима|дмитрий|dima)$/.test(low)) return ASSETS + "together/dima.jpg";
-    let h = 0;
-    for (const c of String(key || n)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const bg = AV_COLORS[h % AV_COLORS.length];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="${bg}"/><text x="32" y="42" font-family="Inter,Arial,sans-serif" font-size="28" font-weight="600" fill="#fff" text-anchor="middle">${esc(n[0].toUpperCase())}</text></svg>`;
-    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-  }
-  const person = (m) => PEOPLE[m] || { name: "Участник", img: avatarFor("?", m) };
-  // id подборок и мест — uuid: так их можно сохранить в базе (Supabase) без переименования
-  const newId = () =>
-    crypto.randomUUID
-      ? crypto.randomUUID()
-      : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-          const r = (Math.random() * 16) | 0;
-          return (c === "x" ? r : (r & 3) | 8).toString(16);
-        });
   store.me = "anya";
   store.pendingInvite = null;
 
@@ -256,7 +234,7 @@
   // ---------- Части экрана ----------
   function avatars(p) {
     const list = [p.creator].concat(p.members.filter((m) => m !== p.creator));
-    return list.map((m) => `<img class="fw-av" src="${person(m).img}" alt="${person(m).name}" />`).join("");
+    return list.map((m) => `<img class="fw-av" src="${PEOPLE[m].img}" alt="${PEOPLE[m].name}" />`).join("");
   }
   // Сниппет на карте — по макету Katya «Card»: звонок и чат справа, внизу заметки и реакции
   const EMOJI = ["❤️", "🙌", "🔥", "👏", "😢", "😍", "😮", "😂"]; // вставка в текст заметки
@@ -271,7 +249,7 @@
     const reacts = Object.entries(p.reactions[id] || {}).filter(([, list]) => list.length);
     return `<div class="fw-mc__foot" data-foot="${id}">
       <button class="fw-mc__notes" type="button" data-tg="notes" data-id="${id}">
-        ${who.length ? `<span class="fw-mc__avs">${who.map((m) => `<img class="fw-av" src="${person(m).img}" alt="${person(m).name}" />`).join("")}</span>` : ""}
+        ${who.length ? `<span class="fw-mc__avs">${who.map((m) => `<img class="fw-av" src="${PEOPLE[m].img}" alt="${PEOPLE[m].name}" />`).join("")}</span>` : ""}
         ${notes.length ? notesWord(notes.length) : "Добавить заметку"}
       </button>
       <span class="fw-mc__reacts">
@@ -366,7 +344,7 @@
   // Шторка заметок — по структуре комментариев Instagram: заголовок, список, эмодзи над полем ввода
   function openNotes(p, id, title = "Заметки") {
     const noteBody = (n) => (n.sticker ? `<img class="fw-note__sticker" src="${n.sticker}" alt="Стикер" />` : `<div class="fw-note__text">${esc(n.text)}</div>`);
-    const noteRow = (n) => `<div class="fw-note"><img class="fw-av" src="${person(n.who).img}" alt="" /><div><div class="fw-note__who"><b>${person(n.who).name}</b><span>${timeAgo(n.ts)}</span></div>${noteBody(n)}</div></div>`;
+    const noteRow = (n) => `<div class="fw-note"><img class="fw-av" src="${PEOPLE[n.who].img}" alt="" /><div><div class="fw-note__who"><b>${PEOPLE[n.who].name}</b><span>${timeAgo(n.ts)}</span></div>${noteBody(n)}</div></div>`;
     const egg = STICKERS.length && byId(id) && orderedItems(p)[0] === id;
     const listHtml = () => {
       const notes = p.notes[id] || [];
@@ -381,7 +359,7 @@
         ? `<div class="fw-notes__emoji fw-notes__emoji--stk">${STICKERS.map((src) => `<button type="button" data-stk="${src}" aria-label="Стикер"><img src="${src}" alt="" /></button>`).join("")}</div>`
         : `<div class="fw-notes__emoji">${EMOJI.map((e) => `<button type="button" data-ins="${e}">${e}</button>`).join("")}</div>`}
       <div class="fw-notes__input">
-        <img class="fw-av" src="${person(store.me).img}" alt="" />
+        <img class="fw-av" src="${PEOPLE[store.me].img}" alt="" />
         <span class="fw-notes__field"><input type="text" placeholder="Что вы об этом думаете?" maxlength="200" /><button type="button" data-send aria-label="Отправить">${FW.CI.arrow}</button></span>
       </div>`, "fw-sheet--notes");
     const input = $("input", wrap);
@@ -493,7 +471,7 @@
         <button class="fw-react fw-react--add" type="button" data-tg="react-add" data-id="${id}" aria-label="Добавить реакцию">${LI.react}</button>
         ${notes.length ? "" : `<button class="fw-react fw-react--add fw-gc__write" type="button" data-tg="notes" data-id="${id}" aria-label="Добавить заметку">${LI.note}</button>`}
       </span>
-      ${notes.length ? `<button class="fw-mc__notes fw-gc__notes" type="button" data-tg="notes" data-id="${id}"><span class="fw-mc__avs">${who.map((m) => `<img class="fw-av" src="${person(m).img}" alt="${person(m).name}" />`).join("")}</span>${notesWord(notes.length)}</button>` : ""}
+      ${notes.length ? `<button class="fw-mc__notes fw-gc__notes" type="button" data-tg="notes" data-id="${id}"><span class="fw-mc__avs">${who.map((m) => `<img class="fw-av" src="${PEOPLE[m].img}" alt="${PEOPLE[m].name}" />`).join("")}</span>${notesWord(notes.length)}</button>` : ""}
     </div>`;
   }
   function gridCardHtml(l, p) {
@@ -752,7 +730,7 @@
     const inv = p
       ? `<button class="fw-main__invite" type="button" data-tg="reinvite">
           <img src="${ASSETS}together/couple.jpg" alt="" />
-          <span><b>${person(p.creator).name} зовёт выбирать квартиру вместе</b><span>${esc(p.name)} · ${variants(p.items.length)}</span></span>
+          <span><b>${PEOPLE[p.creator].name} зовёт выбирать квартиру вместе</b><span>${esc(p.name)} · ${variants(p.items.length)}</span></span>
         </button>`
       : "";
     return `<div class="fw-scroll fw-main">
@@ -822,7 +800,7 @@
       <div class="fw-sugg">${names.map((n, i) => `<button class="fw-sugg__chip${i === 0 ? " is-on" : ""}" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>
       ${daily ? `<div class="fw-new__dates">${LI.cal}<span><b>${DATES[SEARCH.dates].short} · ${SEARCH.guests} ${plural(SEARCH.guests, ["гость", "гостя", "гостей"])}</b><span>Даты и гости из поиска, поменять можно в подборке</span></span></div>` : ""}
       <div class="fw-together">
-        <span class="fw-together__pair fw-brand-pill"><img class="fw-av" src="${person(store.me).img}" alt="" /><span class="fw-av fw-av--plus">${IC.plus}</span></span>
+        <span class="fw-together__pair fw-brand-pill"><img class="fw-av" src="${PEOPLE[store.me].img}" alt="" /><span class="fw-av fw-av--plus">${IC.plus}</span></span>
         <span><b>Выбирать вместе</b><span>Позовите близкого — оценивайте варианты вдвоём, без чата</span></span>
       </div>
       <div class="fw-new__btns">
@@ -859,7 +837,7 @@
       }
       const go = e.target.closest("[data-create]");
       if (!go) return;
-      const p = ensure({ id: newId(), name: input.value.trim() || names[0], items: listingId ? [listingId] : [], cover, type: daily ? "daily" : "long", dates: SEARCH.dates, guests: SEARCH.guests, members: [store.me], creator: store.me });
+      const p = ensure({ id: "p" + Date.now(), name: input.value.trim() || names[0], items: listingId ? [listingId] : [], cover, type: daily ? "daily" : "long", dates: SEARCH.dates, guests: SEARCH.guests, members: [store.me], creator: store.me });
       store.podborki.unshift(p);
       if (listingId) remember(p, listingId);
       if (listingId && !store.saved.includes(listingId)) FW.setSaved(listingId, true);
@@ -1034,7 +1012,7 @@
   function defaultPodborka(deal) {
     let p = store.podborki.find((x) => x.auto === deal && x.members.includes(store.me));
     if (!p) {
-      p = ensure({ id: newId(), auto: deal, name: DEFAULT_NAME[deal], items: [], type: deal, dates: SEARCH.dates, guests: SEARCH.guests, members: [store.me], creator: store.me });
+      p = ensure({ id: "p" + Date.now(), auto: deal, name: DEFAULT_NAME[deal], items: [], type: deal, dates: SEARCH.dates, guests: SEARCH.guests, members: [store.me], creator: store.me });
       store.podborki.unshift(p);
     }
     return p;
@@ -1058,7 +1036,7 @@
     const mine = p.creator === store.me;
     const { wrap, close } = sheet(`
       <div class="fw-sheet__title">${mine ? "Удалить подборку?" : "Выйти из подборки?"}</div>
-      <div class="fw-dates__note">${mine ? `«${esc(p.name)}» пропадёт у всех участников. Объявления останутся в Избранном.` : `«${esc(p.name)}» пропадёт у вас. ${person(p.creator).name} и остальные продолжат выбирать.`}</div>
+      <div class="fw-dates__note">${mine ? `«${esc(p.name)}» пропадёт у всех участников. Объявления останутся в Избранном.` : `«${esc(p.name)}» пропадёт у вас. ${PEOPLE[p.creator].name} и остальные продолжат выбирать.`}</div>
       <button class="fw-btn fw-btn--danger" type="button" data-drop>${mine ? "Удалить" : "Выйти"}</button>
       <button class="fw-btn fw-btn--secondary" type="button" data-cancel>Отмена</button>`, "fw-sheet--drop");
     wrap.addEventListener("click", (e) => {
@@ -1079,25 +1057,14 @@
   }
 
   // 3B Ани: одна ссылка, одно действие
-  // С базой (sync.js): сначала вход по номеру, подборка уходит в базу, в шторке — настоящая ссылка
   function openShare(p) {
-    const S = window.FWS;
-    if (S && S.online) {
-      S.publish(p)
-        .then((url) => url && shareSheet(p, url))
-        .catch(() => FW.toast("Не получилось сохранить подборку, попробуйте ещё раз"));
-      return;
-    }
-    shareSheet(p, null);
-  }
-  function shareSheet(p, url) {
     const items = p.items.length ? p.items.slice(0, 3) : p.cover ? [p.cover] : [];
-    const me = person(store.me).name;
+    const me = PEOPLE[store.me].name;
     const { wrap, close } = sheet(`
       <div class="fw-sheet__title">Позвать в подборку</div>
       <div class="fw-share__preview">
         <span class="fw-share__thumb">${items.length ? FW.collageHtml(items) : `<img src="${ASSETS}together/couple.jpg" alt="" />`}</span>
-        <span><b>${me} зовёт выбирать квартиру вместе</b><span>${esc(p.name)} · ${variants(p.items.length)}</span><span>${url ? esc(url.replace(/^https?:\/\//, "").replace(/\?.*$/, "…")) : "cian.ru"}</span></span>
+        <span><b>${me} зовёт выбирать квартиру вместе</b><span>${esc(p.name)} · ${variants(p.items.length)}</span><span>cian.ru</span></span>
       </div>
       <div class="fw-share__apps">
         ${[["Telegram", "#2AABEE", "T"], ["WhatsApp", "#25D366", "W"], ["Сообщения", "#34C759", "✉"], ["Ещё", "#A0A8B6", "…"]]
@@ -1110,17 +1077,6 @@
       const a = e.target.closest("[data-app]");
       if (!a) return;
       close();
-      if (url) {
-        // настоящая ссылка: «Скопировать» — в буфер, мессенджеры — системное «Поделиться» (на телефоне), иначе тоже в буфер
-        const text = `${me} зовёт выбирать квартиру вместе: «${p.name}»`;
-        if (a.dataset.app !== "copy" && navigator.share) {
-          navigator.share({ title: p.name, text, url }).catch(() => {});
-          return;
-        }
-        const ok = () => FW.toast("Ссылка скопирована — отправьте её тому, с кем выбираете");
-        (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(ok, () => window.prompt("Скопируйте ссылку", url));
-        return;
-      }
       const txt = a.dataset.app === "copy" ? "Ссылка скопирована" : `Ссылка отправлена в ${a.dataset.app}`;
       FW.toast(txt, { label: "Глазами Димы", run: () => openInvite(p.id) });
     });
@@ -1194,7 +1150,7 @@
       FW.toast(`Место «${PLACE_KINDS[kind].label}» на карте`);
     };
     if (isLive) {
-      live.placing = (c) => save({ id: newId(), kind, who: store.me, lat: +c[0].toFixed(6), lon: +c[1].toFixed(6) });
+      live.placing = (c) => save({ id: "pl" + Date.now(), kind, who: store.me, lat: +c[0].toFixed(6), lon: +c[1].toFixed(6) });
       $("button", hint).addEventListener("click", done);
       return;
     }
@@ -1203,7 +1159,7 @@
       e.stopPropagation();
       const r = $(".fw-pins", map).getBoundingClientRect();
       const pl = {
-        id: newId(),
+        id: "pl" + Date.now(),
         kind,
         who: store.me,
         x: +(((e.clientX - r.left) / r.width) * 100).toFixed(2),
@@ -1249,7 +1205,6 @@
   function openInvite(pid) {
     const p = ensure(pid ? store.podborki.find((x) => x.id === pid) || presetPodborka() : presetPodborka());
     const pins = p.items.slice(0, 3).map(byId);
-    const acc = window.FWS && window.FWS.account();
     const POS = [
       [96, 144],
       [212, 50],
@@ -1271,21 +1226,16 @@
       <div class="fw-inv__sheet">
         <span class="fw-inv__cover"><img src="${ASSETS}together/couple.jpg" alt="" /></span>
         <button class="fw-inv__close" type="button" data-inv="later" aria-label="Закрыть">${TI.close}</button>
-        <div class="fw-inv__title">${person(p.creator).name} зовёт выбирать квартиру вместе</div>
+        <div class="fw-inv__title">${PEOPLE[p.creator].name} зовёт выбирать квартиру вместе</div>
         <div class="fw-inv__sub">${sub}</div>
-        <label class="fw-field fw-inv__name"><span>Как вас зовут?</span><input type="text" placeholder="Имя" autocomplete="given-name" maxlength="24" value="${esc(acc ? acc.name || "" : "")}" /></label>
-        ${p.remote && !(acc && acc.phone) ? `<label class="fw-field fw-inv__phone"><span>Номер телефона</span><input type="tel" placeholder="+7 900 000-00-00" autocomplete="tel" inputmode="tel" maxlength="20" /></label>` : ""}
-        <div class="fw-inv__hint">Под этим именем вас увидит ${person(p.creator).name}${p.remote ? ". По номеру подборка откроется и на другом телефоне" : ""}</div>
+        <label class="fw-field fw-inv__name"><span>Как вас зовут?</span><input type="text" placeholder="Имя" autocomplete="given-name" maxlength="24" /></label>
+        <div class="fw-inv__hint">Под этим именем вас увидит ${PEOPLE[p.creator].name}</div>
         <button class="fw-btn fw-btn--primary" type="button" data-inv="join" disabled>Присоединиться</button>
         <button class="fw-btn fw-btn--secondary" type="button" data-inv="later">Не сейчас</button>
         <div class="fw-inv__consent">Нажимая «Присоединиться», вы соглашаетесь, что участники подборки увидят ваше имя и оценки</div>
       </div>`;
     const nameIn = $(".fw-inv__name input", inv);
-    const phoneIn = $(".fw-inv__phone input", inv);
-    const check = () => ($('[data-inv="join"]', inv).disabled = !nameIn.value.trim() || (phoneIn && !window.FWS.normPhone(phoneIn.value)));
-    nameIn.addEventListener("input", check);
-    if (phoneIn) phoneIn.addEventListener("input", check);
-    check();
+    nameIn.addEventListener("input", () => ($('[data-inv="join"]', inv).disabled = !nameIn.value.trim()));
     document.body.classList.add("fw-inv-open");
     inv.classList.remove("is-in");
     void inv.offsetWidth;
@@ -1299,21 +1249,6 @@
     if (!b || b.disabled) return;
     const p = store.podborki.find((x) => x.id === inv.dataset.pid);
     closeInvite();
-    if (p && p.remote && window.FWS) {
-      // Настоящее приглашение по ссылке: вход по номеру и имени → участник подборки в базе
-      if (b.dataset.inv === "join") {
-        const n = $(".fw-inv__name input", inv).value.trim();
-        const ph = $(".fw-inv__phone input", inv);
-        window.FWS.join(p, n, ph ? ph.value : null)
-          .then(() => FW.toast(`Вы в подборке «${p.name}»`))
-          .catch(() => FW.toast("Не получилось присоединиться, попробуйте ещё раз"));
-      }
-      // «Не сейчас» — остаёмся смотреть подборку: ценность до входа (принцип 3)
-      stack.length = 0;
-      stack.push({ type: "section", key: "podborki" }, { type: "podborka", id: p.id });
-      FW.setTab("fav");
-      return;
-    }
     if (b.dataset.inv === "join") {
       // Имя приглашённого расходится по всем экранам (у Ани — setMyName)
       const n = $(".fw-inv__name input", inv).value.trim();
@@ -1455,22 +1390,13 @@
       openInvite(p.id);
       return;
     }
-    if (!(window.FWS && window.FWS.phone)) store.me = "anya";
+    store.me = "anya";
     stack.length = 0;
     stack.push({ type: "section", key: "podborki" }, { type: "podborka", id: p.id });
     FW.setTab("fav");
   }
 
   window.FWT = {
-    PEOPLE,
-    person,
-    avatarFor,
-    newId,
-    ensure,
-    sheet,
-    openInvite,
-    closeInvite,
-    REACTIONS,
     autoSave,
     screen: screenPodborka,
     screens: { main: screenMain },
