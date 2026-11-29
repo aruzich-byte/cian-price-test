@@ -140,19 +140,23 @@
   }
 
   // ---------- Чтение подборки из базы ----------
+  // Подборка целиком — одним запросом (вложенные таблицы), а не шестью: из России каждый запрос во Франкфурт ~0,5 с и дольше
+  const FULL = "*,members(*,profiles(name)),items(*),reactions(*),notes(*),places(*)";
   async function fetchPodborka(id, opts = {}) {
-    const q = (t) => sb.from(t).select("*").eq(t === "podborki" ? "id" : "podborka_id", id);
-    const res = await Promise.all(TABLES.map(q));
-    res.forEach((r) => {
-      if (r.error) throw r.error;
-    });
-    const [pb, mem, it, re, no, pl] = res.map((r) => r.data);
-    let p = store.podborki.find((x) => x.id === id);
-    const row = pb[0];
-    if (!row) {
+    const { data, error } = await sb.from("podborki").select(FULL).eq("id", id);
+    if (error) throw error;
+    const p = store.podborki.find((x) => x.id === id);
+    if (!data[0]) {
       if (p && p.remote) removeLocal(p, true);
       return null;
     }
+    return applyRow(data[0], opts);
+  }
+  async function applyRow(row, opts = {}) {
+    const id = row.id;
+    const mem = row.members || [], it = row.items || [], re = row.reactions || [], no = row.notes || [], pl = row.places || [];
+    let p = store.podborki.find((x) => x.id === id);
+    mem.forEach((m) => m.profiles && setPerson(m.phone, m.profiles.name));
     const members = mem.sort((a, b) => (a.joined_at < b.joined_at ? -1 : 1)).map((m) => m.phone);
     await loadProfiles(members.concat(row.creator_phone || [], no.map((n) => n.phone), re.map((r) => r.phone)));
     const meta = parseMeta(row.bg);
@@ -213,6 +217,7 @@
     T.ensure(p);
     p.updated = Math.max(p.updated || 0, Date.parse(row.updated_at) || 0);
     if (mine) snap.set(id, { rows, creator: p.creator });
+    saveCache();
     // сердца внутри подборки горят у всех участников
     p.items.forEach((lid) => store.saved.includes(lid) || store.saved.unshift(lid));
     const gone = before.filter((lid) => !p.items.includes(lid) && !store.podborki.some((x) => x.items.includes(lid)));
@@ -261,23 +266,27 @@
   async function pushOne(p) {
     const now = rowsOf(p);
     const old = (snap.get(p.id) || {}).rows || emptyRows();
-    for (const t of TABLES) {
-      const up = [];
-      for (const [k, v] of now[t]) if (old[t].get(k) !== v) up.push(JSON.parse(v));
-      if (!up.length) continue;
-      const r = await sb.from(t).upsert(up, { onConflict: KEYS[t].join(",") });
+    const ups = (t) => [...now[t]].filter(([k, v]) => old[t].get(k) !== v).map(([, v]) => JSON.parse(v));
+    const ok = (r) => {
       if (r.error) throw r.error;
-    }
-    for (const t of TABLES.slice(1).reverse()) {
+    };
+    // строка подборки нужна раньше остальных (внешние ключи), дальше всё — одновременно
+    const head = ups("podborki");
+    if (head.length) ok(await sb.from("podborki").upsert(head, { onConflict: "id" }));
+    const jobs = [];
+    TABLES.slice(1).forEach((t) => {
+      const up = ups(t);
+      if (up.length) jobs.push(sb.from(t).upsert(up, { onConflict: KEYS[t].join(",") }));
       for (const [k, v] of old[t]) {
         if (now[t].has(k)) continue;
         const row = JSON.parse(v);
         let q = sb.from(t).delete();
         KEYS[t].forEach((c) => (q = q.eq(c, row[c])));
-        const r = await q;
-        if (r.error) throw r.error;
+        jobs.push(q);
       }
-    }
+    });
+    (await Promise.all(jobs)).forEach(ok);
+    if (head.length || jobs.length) saveCache();
     snap.set(p.id, { rows: now, creator: p.creator });
     p.remote = true;
   }
@@ -298,36 +307,52 @@
       (p.places || []).forEach((pl) => (pl.who = sw(pl.who)));
     });
   }
-  async function signInPhone(rawPhone, rawName) {
+  // Локальная часть входа — мгновенно: интерфейс не ждёт сервер (оптимистично)
+  function signInLocal(rawPhone, rawName) {
     const phone = normPhone(rawPhone);
     if (!phone) throw new Error("phone");
-    const name = cap((rawName || "").trim());
-    const { data: prof, error } = await sb.from("profiles").select("phone,name").eq("phone", phone).maybeSingle();
-    if (error) throw error;
-    const finalName = name || (prof && prof.name) || "Я";
-    if (!prof || prof.name !== finalName) {
-      const r = await sb.from("profiles").upsert({ phone, name: finalName });
-      if (r.error) throw r.error;
-    }
-    await sb.from("devices").upsert({ uid, phone });
+    const name = cap((rawName || "").trim()) || LS.get("fwName") || "Я";
     const from = store.me;
     S.phone = phone;
-    S.name = finalName;
+    S.name = name;
     LS.set("fwPhone", phone);
-    LS.set("fwName", finalName);
-    setPerson(phone, finalName);
+    LS.set("fwName", name);
+    setPerson(phone, name);
     migrate(from, phone);
     store.me = phone;
-    await loadMine();
-    await pushNow();
     renderPanel();
     refresh(true);
+    return phone;
   }
-  // Подборки, где я участник, — с любого устройства с этим номером
+  // Сетевая часть: профиль, устройство, подборки с других телефонов, отправка своих
+  let ready = Promise.resolve();
+  function signInRemote() {
+    const phone = S.phone;
+    ready = (async () => {
+      await sbReady;
+      if (!S.online) return;
+      const [a] = await Promise.all([sb.from("profiles").upsert({ phone, name: S.name }), sb.from("devices").upsert({ uid, phone })]);
+      if (a.error) throw a.error;
+      await loadMine();
+      await pushNow();
+      renderPanel();
+      refresh(true);
+    })();
+    ready.catch((e) => {
+      console.warn("[sync] sign in", e);
+      FW.toast("Нет связи с базой — изменения сохранятся, когда она появится");
+    });
+    return ready;
+  }
+  function signInPhone(rawPhone, rawName) {
+    signInLocal(rawPhone, rawName);
+    return signInRemote();
+  }
+  // Подборки, где я участник, — с любого устройства с этим номером. Один запрос на все
   async function loadMine() {
-    const { data, error } = await sb.from("members").select("podborka_id").eq("phone", S.phone);
+    const { data, error } = await sb.from("members").select(`podborka_id,podborki(${FULL})`).eq("phone", S.phone);
     if (error) throw error;
-    for (const r of data) await fetchPodborka(r.podborka_id);
+    for (const r of data) if (r.podborki) await applyRow(r.podborki);
   }
 
   // Шторка «Войти по номеру»
@@ -353,20 +378,10 @@
       };
       $(".fw-sheet-backdrop", wrap).addEventListener("click", () => finish(false));
       go.addEventListener("click", () => {
-        go.disabled = true;
-        go.textContent = "Входим…";
-        signInPhone(phoneIn.value, nameIn.value)
-          .then(() => {
-            close();
-            FW.toast(`Вы вошли как ${S.name}`);
-            finish(true);
-          })
-          .catch((e) => {
-            console.warn("[sync] sign in", e);
-            go.textContent = "Продолжить";
-            check();
-            FW.toast("Не получилось войти, попробуйте ещё раз");
-          });
+        signInPhone(phoneIn.value, nameIn.value);
+        close();
+        FW.toast(`Вы вошли как ${S.name}`);
+        finish(true);
       });
       setTimeout(() => nameIn.value ? phoneIn.focus() : nameIn.focus(), 300);
     });
@@ -418,25 +433,36 @@
     }
     if (!isUuid(p.id)) promote(p);
     if (!p.members.includes(S.phone)) p.members.unshift(S.phone);
-    await pushNow();
-    if (!snap.has(p.id)) throw new Error("not saved");
+    // ссылку показываем сразу (id уже известен), подборка уходит в базу в фоне
+    ready
+      .then(() => pushNow())
+      .catch((e) => {
+        console.warn("[sync] publish", e);
+        FW.toast("Подборка пока не сохранилась — повторим, когда будет связь");
+      });
     return inviteUrl(p.id);
   }
 
   // ---------- Приглашённый ----------
   async function join(p, name, phone) {
-    if (!S.phone) await signInPhone(phone, name);
-    else if (name && cap(name.trim()) !== S.name) {
-      S.name = cap(name.trim());
-      LS.set("fwName", S.name);
-      setPerson(S.phone, S.name);
-      await sb.from("profiles").upsert({ phone: S.phone, name: S.name });
+    let net;
+    if (!S.phone) {
+      signInLocal(phone, name);
+      net = signInRemote();
+    } else {
+      if (name && cap(name.trim()) !== S.name) {
+        S.name = cap(name.trim());
+        LS.set("fwName", S.name);
+        setPerson(S.phone, S.name);
+      }
+      net = sb.from("profiles").upsert({ phone: S.phone, name: S.name });
     }
     if (!p.members.includes(S.phone)) p.members.push(S.phone);
     p.viewing = false;
     p.updated = Date.now();
-    await pushNow();
     refresh(true);
+    await net;
+    await pushNow();
   }
   async function openInviteLink(id) {
     const p = await fetchPodborka(id, { viewing: true });
@@ -490,7 +516,7 @@
       } catch (e) {
         console.warn("[sync] fetch", e);
       }
-    }, 300);
+    }, 150);
   }
   function onChange(t, pl) {
     const rec = pl.new && Object.keys(pl.new).length ? pl.new : pl.old || {};
@@ -557,8 +583,43 @@
     renderPanel();
   }
 
+  // ---------- Кэш: подборки видны сразу после перезагрузки, сервер догоняет ----------
+  const CACHE = "fwSyncCache";
+  let cacheT = null;
+  function saveCache() {
+    clearTimeout(cacheT);
+    cacheT = setTimeout(() => {
+      if (!S.phone) return;
+      const pods = store.podborki.filter((p) => isUuid(p.id) && p.members.includes(S.phone));
+      const people = {};
+      pods.forEach((p) => p.members.forEach((m) => T.PEOPLE[m] && (people[m] = T.PEOPLE[m].name)));
+      LS.set(CACHE, JSON.stringify({ phone: S.phone, pods: pods.map((p) => Object.assign({}, p, { bgOwn: undefined })), people }));
+    }, 400);
+  }
+  function loadCache() {
+    try {
+      const c = JSON.parse(LS.get(CACHE) || "null");
+      if (!c || c.phone !== S.phone) return;
+      Object.entries(c.people || {}).forEach(([ph, n]) => setPerson(ph, n));
+      c.pods.forEach((p) => {
+        if (store.podborki.some((x) => x.id === p.id)) return;
+        store.podborki.push(T.ensure(p));
+        p.items.forEach((lid) => store.saved.includes(lid) || store.saved.push(lid));
+      });
+    } catch (e) {}
+  }
+
   // ---------- Старт ----------
+  let sbReadyResolve;
+  const sbReady = new Promise((r) => (sbReadyResolve = r));
   async function start() {
+    // номер с прошлого раза — сразу, вместе с подборками из кэша
+    const ph0 = LS.get("fwPhone");
+    if (ph0) {
+      signInLocal(ph0, LS.get("fwName"));
+      loadCache();
+      refresh(true);
+    }
     try {
       if (!window.supabase || !window.supabase.createClient) throw new Error("no supabase-js");
       sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "fw-sb-auth" } });
@@ -571,26 +632,24 @@
         session = r.data.session;
       }
       uid = session.user.id;
-      const t = await withTimeout(sb.from("podborki").select("id").limit(1), 10000);
-      if (t.error) throw t.error;
       S.online = true;
     } catch (e) {
       console.warn("[sync] без синхронизации:", e && e.message);
       status = "offline";
+      sbReadyResolve();
       renderPanel();
       return;
     }
     status = "online";
+    sbReadyResolve();
     renderPanel();
-    try {
-      const ph = LS.get("fwPhone");
-      if (ph) await signInPhone(ph, LS.get("fwName"));
-      subscribe();
-      const inv = new URLSearchParams(location.search).get("invite");
-      if (isUuid(inv)) await openInviteLink(inv);
-    } catch (e) {
-      console.warn("[sync] start", e);
-    }
+    subscribe();
+    const inv = new URLSearchParams(location.search).get("invite");
+    // приглашение и свои подборки — параллельно
+    await Promise.all([
+      isUuid(inv) ? openInviteLink(inv).catch((e) => console.warn("[sync] invite", e)) : null,
+      S.phone ? signInRemote().catch(() => {}) : null,
+    ]);
     setInterval(tick, 1000);
   }
 
