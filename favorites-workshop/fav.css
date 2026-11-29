@@ -4303,3 +4303,18 @@ i.fw-metro,
   padding-bottom: 100%;
   aspect-ratio: auto;
 }
+
+/* ---------- Вход по номеру и синхронизация (sync.js, 29.11) ---------- */
+.fw-acc .fw-sheet__title { margin-bottom: 4px; }
+.fw-acc__sub { font-size: 14px; line-height: 20px; color: #6f7888; margin: 0 0 16px; }
+.fw-acc .fw-field { margin-bottom: 12px; }
+.fw-acc__note { font-size: 12px; line-height: 16px; color: #6f7888; margin: 4px 0 16px; }
+.fw-acc .fw-btn { width: 100%; }
+.fw-acc__me { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; }
+.fw-acc__me .fw-av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
+.fw-acc__me b { display: block; font-size: 18px; line-height: 24px; color: #14171d; }
+.fw-acc__me span span { font-size: 14px; color: #6f7888; }
+.fw-inv__phone { margin-top: 12px; }
+.fw-sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #a0a8b6; }
+.fw-sync-dot--online { background: #1fa67a; }
+.fw-sync-dot--offline { background: #e0336e; }
