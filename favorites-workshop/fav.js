@@ -294,6 +294,7 @@
   function rerender() {
     if (!root) return;
     const top = tab === "home" ? { type: "main" } : stack[stack.length - 1] || { type: "home" };
+    if (!(tab === "fav" && top.type === "podborka" && pendingOut.pid === top.id)) flushPending();
     let html;
     if (top.type === "home") html = screenHome();
     else if (top.type === "section") html = screenSection(top.key);
@@ -337,6 +338,7 @@
 
   function setTab(t) {
     tab = t;
+    if (t !== "fav") flushPending();
     document.body.classList.toggle("fw-on-fav", t === "fav" || t === "home");
     tabbar.querySelectorAll(".fw-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === t));
     if (t === "fav" || t === "home") rerender();
@@ -398,7 +400,10 @@
     if (!window.FWT) return;
     // Как вишлисты Airbnb (Katya 27.11): после того как из этого поиска уже клали в подборку,
     // сердечко сохраняет туда же, а снек даёт «Изменить». Сохранение по-прежнему за 1 тап (принцип 1 Ани).
+    const cur = stack[stack.length - 1] || {};
+    const inHere = tab === "fav" && cur.type === "podborka" && store.podborki.some((x) => x.id === cur.id && x.items.includes(id));
     const p = window.FWT.autoSave(id);
+    if (inHere) return; // вернули сердце объявлению, которое и так в этой подборке, — без снека
     if (p) toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => window.FWT.openPick(id) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled });
   }
 
@@ -663,15 +668,36 @@
   function setSaved(id, on) {
     const idx = store.saved.indexOf(id);
     store.saved = store.saved.filter((x) => x !== id);
-    if (on) store.saved.unshift(id);
-    else if (idx >= 0) unsaved(id, idx);
+    if (on) {
+      store.saved.unshift(id);
+      pendingOut.ids.delete(id); // снова лайкнули в той же подборке — остаётся, как было
+    } else if (idx >= 0) unsaved(id, idx);
+  }
+  // Как вишлисты Airbnb (Katya 29.11): сняли сердце внутри подборки — объявление остаётся
+  // в списке с пустым сердцем, можно вернуть тем же тапом. Уходит из подборки (у всех участников),
+  // когда подборку закрыли: назад, другая вкладка, другая подборка.
+  const pendingOut = { pid: null, ids: new Set() };
+  function flushPending() {
+    if (!pendingOut.ids.size) return;
+    const ids = pendingOut.ids;
+    store.podborki.forEach((p) => (p.items = p.items.filter((x) => !ids.has(x))));
+    pendingOut.ids = new Set();
+    pendingOut.pid = null;
   }
   // Подборка состоит только из лайкнутых объявлений (решение Katya 26.11):
-  // сняли сердце — объявление уходит из Избранного и из всех подборок, снек 5 с с «Вернуть».
+  // сняли сердце вне подборки (на выдаче, в карточке) — объявление уходит из всех подборок, снек 5 с с «Вернуть».
+  // Внутри подборки — мягко, как в Airbnb, см. pendingOut ниже.
   const UNDO_SEC = 5;
   function unsaved(id, savedIdx) {
     const hits = store.podborki.filter((p) => p.items.includes(id)).map((p) => [p, p.items.indexOf(id)]);
     if (!hits.length) return;
+    const cur = stack[stack.length - 1] || {};
+    if (tab === "fav" && cur.type === "podborka" && hits.some(([p]) => p.id === cur.id)) {
+      if (pendingOut.pid !== cur.id) flushPending();
+      pendingOut.pid = cur.id;
+      pendingOut.ids.add(id);
+      return; // без снека и перерисовки: объявление на месте, сердце пустое
+    }
     hits.forEach(([p]) => (p.items = p.items.filter((x) => x !== id)));
     const top = stack[stack.length - 1] || {};
     const here = top.type === "podborka" && hits.find(([p]) => p.id === top.id);
