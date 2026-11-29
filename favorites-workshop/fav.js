@@ -177,7 +177,7 @@
     const list = [p.cover].concat(p.items.filter((x) => x !== p.cover)).filter(Boolean);
     const n = p.items.length;
     return `<button class="fw-tile is-filled" type="button" data-podborka-tile="${p.id}">
-      <span class="fw-tile__preview">${collageHtml(list)}</span>
+      <span class="fw-tile__preview">${collageHtml(list)}${window.FWT && window.FWT.tileExtras ? window.FWT.tileExtras(p) : ""}</span>
       <span class="fw-tile__label">${esc(p.name)} <span class="fw-tile__count">${n}</span></span>
     </button>`;
   }

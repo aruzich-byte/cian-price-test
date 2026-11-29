@@ -13,7 +13,25 @@
   const PEOPLE = {
     anya: { name: "Аня", img: ASSETS + "together/anya.jpg" },
     dima: { name: "Дима", img: ASSETS + "together/dima.jpg" },
+    // гости из веба без аккаунта — аватар-эмодзи, как в макете Katya «Избранное iOS» (Figma 425-59070)
+    frog: { name: "Гость", emoji: "🐸", bg: "#74D6FD" },
+    crab: { name: "Гость", emoji: "🦀", bg: "#0095FF" },
   };
+  const AV_BG = ["#74D6FD", "#0095FF"];
+  // Аватар участника: фото, эмодзи или буква на голубом (макет 425-59070)
+  function avHtml(m, cls, i) {
+    const u = PEOPLE[m] || { name: String(m) };
+    if (u.img) return `<img class="${cls}" src="${u.img}" alt="${esc(u.name)}" />`;
+    const bg = u.bg || AV_BG[(i || 0) % 2];
+    return `<span class="${cls} ${cls}--txt${u.emoji ? ` ${cls}--emoji` : ""}" style="background:${bg}" title="${esc(u.name)}">${u.emoji || esc(u.name[0] || "?")}</span>`;
+  }
+  // Кто и когда добавил объект — для бейджа «новое» на плитке подборки
+  function markAdded(p, id, who) {
+    p.addedBy = p.addedBy || {};
+    p.addedAt = p.addedAt || {};
+    p.addedBy[id] = who || store.me;
+    p.addedAt[id] = Date.now();
+  }
   store.me = "anya";
   store.pendingInvite = null;
 
@@ -218,6 +236,7 @@
     p.reactions = p.reactions || {};
     p.updated = p.updated || Date.now();
     p.members = p.members || [p.creator || "anya"];
+    p.seen = p.seen || {};
     p.creator = p.creator || p.members[0];
     p.type = p.type || "long";
     p.sort = p.sort || "added";
@@ -234,7 +253,24 @@
   // ---------- Части экрана ----------
   function avatars(p) {
     const list = [p.creator].concat(p.members.filter((m) => m !== p.creator));
-    return list.map((m) => `<img class="fw-av" src="${PEOPLE[m].img}" alt="${PEOPLE[m].name}" />`).join("");
+    return list.map((m, i) => avHtml(m, "fw-av", i)).join("");
+  }
+  // Плитка подборки на главном Избранного (макет 425-59070): участники стеком 28px, до 4;
+  // при 5 и больше — три аватара и «+N» (Katya 29.11). Один бейдж: «новое» важнее «цена снизилась».
+  function tileExtras(p) {
+    ensure(p);
+    const list = [p.creator].concat(p.members.filter((m) => m !== p.creator));
+    let avs = "";
+    if (list.length > 1) {
+      const shown = list.length >= 5 ? list.slice(0, 3) : list;
+      avs = `<span class="fw-tile-avs">${shown.map((m, i) => avHtml(m, "fw-tile-av", i)).join("")}${
+        list.length >= 5 ? `<span class="fw-tile-av fw-tile-av--txt" style="background:#0095FF">+${list.length - 3}</span>` : ""
+      }</span>`;
+    }
+    const seen = (p.seen && p.seen[store.me]) || 0;
+    const fresh = p.items.some((id) => p.addedBy && p.addedBy[id] && p.addedBy[id] !== store.me && (p.addedAt[id] || 0) > seen);
+    const badge = fresh ? "новое" : p.priceDrop && !(p.seen && p.seen[store.me] > p.priceDrop) ? "цена снизилась" : "";
+    return avs + (badge ? `<span class="fw-badge">${badge}</span>` : "");
   }
   // Сниппет на карте — по макету Katya «Card»: звонок и чат справа, внизу заметки и реакции
   const EMOJI = ["❤️", "🙌", "🔥", "👏", "😢", "😍", "😮", "😂"]; // вставка в текст заметки
@@ -400,6 +436,7 @@
 
   function screenPodborka(p) {
     ensure(p);
+    p.seen[store.me] = Date.now(); // открыл подборку — «новое» и «цена снизилась» на плитке гаснут
     const top = stack[stack.length - 1] || {};
     const items = orderedItems(p).map(byId).filter(Boolean);
     if (PB_LIST) return screenPodborkaList(p, top, items);
@@ -905,6 +942,7 @@
         remember(p, id);
         if (!p.items.includes(id)) {
           p.items.unshift(id);
+          markAdded(p, id);
           p.updated = Date.now();
           FW.toast(`Добавлено в «${p.name}»`);
           if (FW.tab === "fav") FW.rerender();
@@ -978,6 +1016,7 @@
         const gone = store.podborki.filter((p) => before.has(p.id) && !picked.has(p.id));
         list.forEach((p) => {
           p.items.unshift(id);
+          markAdded(p, id);
           p.updated = Date.now();
         });
         gone.forEach((p) => {
@@ -1026,6 +1065,7 @@
     remember(p, id);
     if (p.items.includes(id)) return p;
     p.items.unshift(id);
+    markAdded(p, id);
     p.updated = Date.now();
     // перерисовку откладываем до конца анимации сердечка (1250 мс), иначе она обрывается
     if (FW.tab === "fav") setTimeout(() => FW.tab === "fav" && FW.rerender(), 1300);
@@ -1337,6 +1377,7 @@
       <div class="prototype-panel__chips">
         <button class="proto-chip" type="button" data-scene="anya">Аня: подборка «Выходные в СПб»</button>
         <button class="proto-chip" type="button" data-scene="dima">Дима: пришло приглашение</button>
+        <button class="proto-chip" type="button" data-scene="tiles">Плитки: участники и бейджи (пример)</button>
       </div>`;
     sec.addEventListener("click", (e) => {
       const b = e.target.closest("[data-scene]");
@@ -1383,8 +1424,33 @@
     });
     vs.after(hs);
   }
+  // Пример плиток из макета «Избранное iOS» (Figma 425-59070): общая подборка с гостями и «новое»,
+  // у «Выходные в СПб» — «цена снизилась». Только для показа, данные выдуманные.
+  function tilesDemo() {
+    closeInvite();
+    store.me = "anya";
+    const pre = presetPodborka();
+    ensure(pre);
+    pre.priceDrop = Date.now();
+    pre.seen.anya = 0;
+    let p = store.podborki.find((x) => x.id === "demo-pskov");
+    if (!p) {
+      const pool = DAILY.filter((l) => l.rating && !pre.items.includes(l.id)).slice(0, 3).map((l) => l.id);
+      p = ensure({ id: "demo-pskov", name: "Едем в Псков", items: pool, cover: pool[0], type: "daily", dates: 1, guests: 3, members: ["anya", "frog", "crab"], creator: "anya" });
+      pool.forEach((id, i) => markAdded(p, id, i === 0 ? "frog" : "anya"));
+      pool.slice().reverse().forEach((id) => store.saved.includes(id) || store.saved.unshift(id));
+      store.podborki.unshift(p);
+    }
+    p.seen.anya = 0;
+    p.updated = Date.now();
+    pre.updated = p.updated + 1; // порядок как в макете: «Выходные в СПб», затем «Едем в Псков»
+    stack.length = 0;
+    FW.setTab("fav");
+    FW.rerender();
+  }
   function runScene(s) {
     closeInvite();
+    if (s === "tiles") return tilesDemo();
     const p = presetPodborka();
     if (s === "dima") {
       openInvite(p.id);
@@ -1405,6 +1471,7 @@
     openCreate,
     openPick,
     openQuick,
+    tileExtras,
   };
 
   document.addEventListener("DOMContentLoaded", () => {
