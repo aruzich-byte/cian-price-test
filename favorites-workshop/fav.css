@@ -4314,7 +4314,7 @@ i.fw-metro,
 .fw-acc__me .fw-av { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; }
 .fw-acc__me b { display: block; font-size: 18px; line-height: 24px; color: #14171d; }
 .fw-acc__me span span { font-size: 14px; color: #6f7888; }
-.fw-inv__phone { margin-top: 12px; }
+.fw-inv__phone { margin: 8px 0 6px; text-align: left; }
 .fw-sync-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; background: #a0a8b6; }
 .fw-sync-dot--online { background: #1fa67a; }
 .fw-sync-dot--offline { background: #e0336e; }
