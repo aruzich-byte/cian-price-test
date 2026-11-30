@@ -838,7 +838,7 @@
       <div class="fw-sugg">${names.map((n, i) => `<button class="fw-sugg__chip${i === 0 ? " is-on" : ""}" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>
       <label class="fw-together fw-together--toggle">
         <span class="fw-together__pair fw-brand-pill"><img class="fw-av" src="${PEOPLE[store.me].img}" alt="" /><span class="fw-av fw-av--plus">${IC.plus}</span></span>
-        <span class="fw-together__row"><span class="fw-together__txt"><b>Совместный поиск</b><span>Выбирайте квартиру вдвоём</span></span><input class="fw-switch" type="checkbox" data-together aria-label="Совместный поиск" /></span>
+        <span class="fw-together__row"><span class="fw-together__txt"><b>Совместный поиск</b><span>Выбирайте вместе с близкими</span></span><input class="fw-switch" type="checkbox" data-together aria-label="Совместный поиск" /></span>
       </label>
       <div class="fw-new__btns">
         <button class="fw-btn fw-btn--primary" type="button" data-create="solo">Создать</button>
