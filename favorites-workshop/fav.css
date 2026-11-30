@@ -4457,3 +4457,43 @@ i.fw-metro,
 .fw-new__field input:placeholder-shown + .fw-new__clear {
   display: none;
 }
+
+/* Лейбл «кто добавил» на фото большого сниппета в подборке (Katya 30.11), белая пилюля по референсу */
+.card__gallery .fw-added {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: calc(100% - 112px);
+  height: 32px;
+  padding: 0 12px 0 4px;
+  border-radius: 16px;
+  background: #fff;
+  color: #14171d;
+  font: 500 14px/20px var(--font-family);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(13, 22, 46, 0.12);
+}
+.card__gallery .fw-added .fw-added__av {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.fw-added__av--txt {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 600 12px/1 var(--font-family);
+}
+.fw-added__av--emoji {
+  font-size: 14px;
+}

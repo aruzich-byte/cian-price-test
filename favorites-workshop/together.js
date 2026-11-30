@@ -11,7 +11,7 @@
   const { App, store, stack, IC, ASSETS, $, esc, plural, priceStr, byId, photo, withPhoto } = FW;
 
   const PEOPLE = {
-    anya: { name: "Аня", img: ASSETS + "together/anya.jpg" },
+    anya: { name: "Аня", img: ASSETS + "together/anya.jpg", f: true },
     dima: { name: "Дима", img: ASSETS + "together/dima.jpg" },
     // гости из веба без аккаунта — аватар-эмодзи, как в макете Katya «Избранное iOS» (Figma 425-59070)
     frog: { name: "Гость", emoji: "🐸", bg: "#74D6FD" },
@@ -230,6 +230,15 @@
     const c = document.querySelector('[data-proto-param="deal"] .is-active');
     return c ? c.dataset.value : "rent";
   };
+  // Кто добавил объявление в подборку (Katya 30.11): лейбл «Аня добавила» / «Вы добавили» на фото
+  const addedBy = (p, id) => (p.addedBy && p.addedBy[id]) || p.creator;
+  function addedLabel(p, id) {
+    const who = addedBy(p, id);
+    const me = who === store.me;
+    const pp = PEOPLE[who] || { name: String(who) };
+    const txt = me ? "Вы добавили" : `${esc(pp.name)} ${pp.f ? "добавила" : "добавил"}`;
+    return `<span class="fw-added">${avHtml(who, "fw-added__av", 0)}${txt}</span>`;
+  }
   const ensure = (p) => {
     p.notes = p.notes || {};
     p.places = p.places || [];
@@ -795,6 +804,8 @@
       root.querySelectorAll(".fw-pb__list .card[data-listing-id]").forEach((card) => {
         const id = card.dataset.listingId;
         card.insertAdjacentHTML("beforeend", footHtml(p, id).replace('class="fw-mc__foot"', 'class="fw-mc__foot fw-mc__foot--n4"'));
+        const gal = card.querySelector(".card__gallery");
+        if (gal && !gal.querySelector(".fw-added")) gal.insertAdjacentHTML("beforeend", addedLabel(p, id));
       });
     }
   }
@@ -884,6 +895,7 @@
       if (!go) return;
       const p = ensure({ id: "p" + Date.now(), name: input.value.trim() || names[0], items: listingId ? [listingId] : [], cover, type: daily ? "daily" : "long", dates: SEARCH.dates, guests: SEARCH.guests, members: [store.me], creator: store.me });
       store.podborki.unshift(p);
+      if (listingId) markAdded(p, listingId);
       if (listingId) remember(p, listingId);
       if (listingId && !store.saved.includes(listingId)) FW.setSaved(listingId, true);
       close();
