@@ -834,11 +834,11 @@
         ${covers.length > 1 ? `<span class="fw-new__swap">${CI_SWAP}</span>` : ""}
       </button>
       <div class="fw-new__title">Создайте подборку</div>
-      <label class="fw-new__field"><input type="text" value="${esc(names[0])}" maxlength="40" placeholder="Название" aria-label="Название" /><button type="button" class="fw-new__clear" data-clear aria-label="Очистить">${TI.close}</button></label>
-      <div class="fw-sugg">${names.map((n, i) => `<button class="fw-sugg__chip${i === 0 ? " is-on" : ""}" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>
+      <label class="fw-new__field"><input type="text" value="" maxlength="40" placeholder="Название" aria-label="Название" /><button type="button" class="fw-new__clear" data-clear aria-label="Очистить">${TI.close}</button></label>
+      <div class="fw-sugg">${names.map((n, i) => `<button class="fw-sugg__chip" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>
       <label class="fw-together fw-together--toggle">
         <span class="fw-together__pair fw-brand-pill"><img class="fw-av" src="${PEOPLE[store.me].img}" alt="" /><span class="fw-av fw-av--plus">${IC.plus}</span></span>
-        <span class="fw-together__row"><span class="fw-together__txt"><b>Совместный поиск</b><span>Выбирайте вместе с близкими</span></span><input class="fw-switch" type="checkbox" data-together aria-label="Совместный поиск" /></span>
+        <span class="fw-together__row"><span class="fw-together__txt"><b>Поделиться с близким</b><span>Они смогут добавлять свои и голосовать за лучший вариант</span></span><input class="fw-switch" type="checkbox" data-together aria-label="Поделиться с близким" /></span>
       </label>
       <div class="fw-new__btns">
         <button class="fw-btn fw-btn--primary" type="button" data-create="solo">Создать</button>
@@ -846,6 +846,8 @@
     const input = $("input", wrap);
     const syncBtns = () => wrap.querySelectorAll("[data-create]").forEach((b) => (b.disabled = !input.value.trim()));
     // Тогл «Совместный поиск» (Katya 30.11): включён — «Создать и позвать», выключен — «Создать»
+    syncBtns(); // поле пустое — «Создать» неактивна, пока нет названия
+    setTimeout(() => input.focus(), 300); // поле в фокусе (Katya 30.11)
     const tg = $("[data-together]", wrap);
     tg.addEventListener("change", () => {
       const b = $("[data-create]", wrap);

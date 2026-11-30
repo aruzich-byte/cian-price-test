@@ -4452,3 +4452,8 @@ i.fw-metro,
 .fw-switch:checked::after {
   transform: translateX(20px);
 }
+
+/* Пустое поле названия — без крестика */
+.fw-new__field input:placeholder-shown + .fw-new__clear {
+  display: none;
+}
