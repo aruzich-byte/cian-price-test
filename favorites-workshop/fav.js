@@ -363,6 +363,9 @@
     t.className = "fw-toast" + (opts && opts.cls ? " " + opts.cls : "") + (on ? " is-on" : "");
     t.textContent = text;
     if (opts && opts.icon) t.insertAdjacentHTML("afterbegin", `<span class="fw-toast__ico">${opts.icon}</span>`);
+    // миниатюра квартиры перед текстом, как в Airbnb (Katya 30.11)
+    if (opts && opts.thumb) t.insertAdjacentHTML("afterbegin", `<span class="fw-toast__thumb" style="background-image:url('${opts.thumb}')"></span>`);
+    t.classList.toggle("has-thumb", !!(opts && opts.thumb));
     clearInterval(toast.tick);
     if (timer) {
       // обратный отсчёт: кольцо + секунды, пока можно вернуть
@@ -404,7 +407,7 @@
     const inHere = tab === "fav" && cur.type === "podborka" && store.podborki.some((x) => x.id === cur.id && x.items.includes(id));
     const p = window.FWT.autoSave(id);
     if (inHere) return; // вернули сердце объявлению, которое и так в этой подборке, — без снека
-    if (p) toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => window.FWT.openPick(id) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled });
+    if (p) toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => window.FWT.openPick(id) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled, thumb: photo(id) });
   }
 
   // ---------- Зажатие сердца → быстрый выбор подборки (Figma «Зажатие лайка → шорткаты») ----------
@@ -720,7 +723,7 @@
           });
         redraw();
       },
-    }, UNDO_SEC);
+    }, UNDO_SEC, { thumb: photo(id) });
   }
   function addViewed(id) {
     store.viewed = [id].concat(store.viewed.filter((x) => x !== id));

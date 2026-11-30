@@ -4382,3 +4382,15 @@ i.fw-metro,
 .fw-toast__timer {
   display: none;
 }
+
+/* Миниатюра квартиры в снеке, как в Airbnb (Katya 30.11) */
+.fw-toast.has-thumb {
+  padding: 8px 16px 8px 8px;
+}
+.fw-toast__thumb {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #1a3358 center / cover no-repeat;
+}

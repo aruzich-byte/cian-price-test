@@ -881,7 +881,7 @@
       if (listingId && !store.saved.includes(listingId)) FW.setSaved(listingId, true);
       close();
       if (listingId && go.dataset.create === "solo") {
-        FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(listingId) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled });
+        FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(listingId) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled, thumb: photo(listingId) });
         if (FW.tab === "fav") FW.rerender();
         return;
       }
@@ -960,7 +960,7 @@
         // закрыли меню, ничего не выбрав, — сердце уже горит, кладём как обычный тап
         if (store.saved.includes(id) && !store.podborki.some((p) => p.items.includes(id))) {
           const p = autoSave(id);
-          FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(id) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled });
+          FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(id) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled, thumb: photo(id) });
         }
       }
     });
