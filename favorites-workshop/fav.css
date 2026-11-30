@@ -4366,7 +4366,7 @@ i.fw-metro,
   border-radius: 16px;
   background: #041d3f;
   color: #fff;
-  font: 400 15px/20px var(--font-family);
+  font: 400 14px/20px var(--font-family);
   box-shadow: none;
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -4375,7 +4375,7 @@ i.fw-metro,
 .fw-toast.fw-toast--saved .fw-toast__act {
   padding: 0;
   color: #fff;
-  font: 600 15px/20px var(--font-family);
+  font: 600 14px/20px var(--font-family);
 }
 .fw-toast--saved .fw-toast__act::before,
 .fw-toast__ico,
