@@ -4516,3 +4516,68 @@ i.fw-metro,
 .fw-inv__sheet:has(.fw-inv__cover--bubble) {
   padding-top: 82px;
 }
+
+/* Картинка приглашения собрана из слоёв (по «ком бабл.png»): фото того, кто зовёт, и «+» */
+.fw-bubble {
+  position: relative;
+  display: block;
+  width: 156px;
+  height: 75px;
+}
+.fw-bubble__y,
+.fw-bubble__o {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 75px;
+  border-radius: 38px;
+}
+.fw-bubble__y {
+  width: 156px;
+  background: #f2ae13;
+}
+.fw-bubble__o {
+  width: 130px;
+  background: #f7651c;
+}
+.fw-bubble__av {
+  position: absolute;
+  top: 10px;
+  left: 7px;
+  width: 55px;
+  height: 55px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.fw-bubble__av--txt {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  font: 600 22px/1 var(--font-family);
+}
+.fw-bubble__plus {
+  position: absolute;
+  top: 7px;
+  left: 47px;
+  width: 61px;
+  height: 61px;
+  border-radius: 50%;
+  background: #0468ff;
+  color: #fff;
+  display: grid;
+  place-items: center;
+}
+.fw-bubble__plus svg {
+  width: 32px;
+  height: 32px;
+}
+.fw-inv__cover.fw-inv__cover--bubble img.fw-bubble__av {
+  position: absolute;
+  top: 10px;
+  left: 7px;
+  width: 55px;
+  height: 55px;
+  border: 0;
+  border-radius: 50%;
+  object-fit: cover;
+}

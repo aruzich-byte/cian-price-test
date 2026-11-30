@@ -1280,7 +1280,7 @@
       [212, 50],
       [266, 226],
     ];
-    const sub = "Оставляйте заметки и реакции, чтобы быстрее выбрать вместе"; // польза, а не даты (Katya 30.11)
+    const sub = "Оставляйте заметки и реакции, чтобы быстрее принять решение"; // польза, а не даты (Katya 30.11)
     if (!inv) {
       inv = document.createElement("div");
       inv.className = "fw-inv";
@@ -1294,7 +1294,7 @@
           .join("")}
       </div>
       <div class="fw-inv__sheet">
-        <span class="fw-inv__cover fw-inv__cover--bubble"><img src="${ASSETS}together/invite-bubble.png" alt="" /></span>
+        <span class="fw-inv__cover fw-inv__cover--bubble"><span class="fw-bubble"><span class="fw-bubble__y"></span><span class="fw-bubble__o"></span>${avHtml(p.creator, "fw-bubble__av", 0)}<span class="fw-bubble__plus">${IC.plus}</span></span></span>
         <button class="fw-inv__close" type="button" data-inv="later" aria-label="Закрыть">${TI.close}</button>
         <div class="fw-inv__title">${PEOPLE[p.creator].name} зовёт выбирать квартиру вместе</div>
         <div class="fw-inv__sub">${sub}</div>
