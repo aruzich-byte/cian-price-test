@@ -450,6 +450,18 @@
     if (hintEl) hintEl.remove();
     hintEl = null;
   }
+  // Флоу первого сохранения (Katya 30.11): сердце → шторка «Создайте подборку» → «Создать» → назад в выдачу,
+  // там снек «Сохранено в…» и подсказка про долгое нажатие. Пока открыта шторка — подсказку не показываем.
+  function holdHintAfterFlow(fav, id) {
+    if (hintShown) return;
+    setTimeout(() => {
+      const t = setInterval(() => {
+        if (document.querySelector(".fw-sheet-wrap")) return;
+        clearInterval(t);
+        if (store.saved.includes(id) && fav.isConnected && tab === "search") setTimeout(() => showHoldHint(fav), 250);
+      }, 150);
+    }, 500); // шторка открывается через 350 мс после тапа
+  }
   function showHoldHint(fav) {
     if (hintShown || !window.FWT) return;
     hintShown = true;
@@ -509,7 +521,7 @@
         setSaved(id, on);
         if (on) {
           notifySaved(id);
-          showHoldHint(fav);
+          holdHintAfterFlow(fav, id);
         }
       }, 0);
     },
