@@ -437,6 +437,7 @@
   function screenPodborka(p) {
     ensure(p);
     p.seen[store.me] = Date.now(); // открыл подборку — «новое» и «цена снизилась» на плитке гаснут
+    if (p.members.includes(store.me)) store.lastPick = { pid: p.id }; // открыли подборку — следующее сердце в неё
     const top = stack[stack.length - 1] || {};
     const items = orderedItems(p).map(byId).filter(Boolean);
     if (PB_LIST) return screenPodborkaList(p, top, items);
@@ -1069,10 +1070,13 @@
     const lp = store.lastPick;
     const top = stack[stack.length - 1] || {};
     let p = FW.tab === "fav" && top.type === "podborka" && store.podborki.find((x) => x.id === top.id); // сердце внутри подборки — в неё же
-    if (!p) p = lp && lp.deal === dealOf(id) && store.podborki.find((x) => x.id === lp.pid && x.members.includes(store.me));
+    // Всегда в подборку, с которой взаимодействовали последней (Katya 30.11), любой тип сделки
+    const mine = store.podborki.filter((x) => x.members.includes(store.me));
+    if (!p) p = lp && mine.find((x) => x.id === lp.pid);
+    if (!p && mine.length) p = mine.slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))[0];
     if (!p) {
-      // Как в Airbnb (Katya 30.11): подборки сами не создаются. Первое сердце — шторка «Новая подборка»,
-      // если подборки уже есть, но ни одна не подходит, — выбор подборки. Закрыли, ничего не выбрав, — сердце снимается.
+      // Как в Airbnb (Katya 30.11): подборки сами не создаются. Первое сердце — шторка «Новая подборка».
+      // Закрыли, ничего не создав, — сердце снимается.
       askWhere(id);
       return null;
     }

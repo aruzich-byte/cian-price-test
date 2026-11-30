@@ -707,7 +707,7 @@
       else syncResultHearts();
     };
     setTimeout(redraw, 250);
-    toast(`Вы удалили из подборки «${name}»`, {
+    toast(`Удалено из «${name}»`, {
       label: "Вернуть",
       run: () => {
         clearInterval(toast.tick);
