@@ -1134,8 +1134,7 @@
           .map(([n, c, l]) => `<button class="fw-share__app" type="button" data-app="${n}"><span style="background:${c}">${l}</span>${n}</button>`)
           .join("")}
       </div>
-      <button class="fw-share__copy" type="button" data-app="copy">${TI.link}Скопировать ссылку</button>
-      <div class="fw-share__note">Ссылка работает для 4 человек</div>`);
+      <button class="fw-share__copy" type="button" data-app="copy">${TI.link}Скопировать ссылку</button>`);
     wrap.addEventListener("click", (e) => {
       const a = e.target.closest("[data-app]");
       if (!a) return;
