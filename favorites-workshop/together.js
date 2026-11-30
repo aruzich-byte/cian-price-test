@@ -887,17 +887,11 @@
       if (listingId) remember(p, listingId);
       if (listingId && !store.saved.includes(listingId)) FW.setSaved(listingId, true);
       close();
-      if (listingId && go.dataset.create === "solo") {
-        FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(listingId) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled, thumb: photo(listingId) });
-        if (FW.tab === "fav") FW.rerender();
-        return;
-      }
-      if (listingId && document.body.classList.contains("fw-card-open")) FW.closeCards();
-      stack.length = 0;
-      stack.push({ type: "section", key: "podborki" });
-      if (FW.tab !== "fav") FW.setTab("fav");
-      FW.push({ type: "podborka", id: p.id });
+      // После создания остаёмся там, где были (Katya 30.11): в подборку не перекидываем.
+      // Тогл «Поделиться» включён — поверх открывается «Позвать в подборку».
+      if (FW.tab === "fav") FW.rerender();
       if (go.dataset.create === "together") setTimeout(() => openShare(p), 260);
+      else if (listingId) FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(listingId) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled, thumb: photo(listingId) });
       else FW.toast(`Подборка «${p.name}» создана`);
     });
   }
