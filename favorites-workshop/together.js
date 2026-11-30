@@ -1280,7 +1280,7 @@
       [212, 50],
       [266, 226],
     ];
-    const sub = p.type === "daily" ? `${DATES[p.dates].long} · ${CITY}` : `${esc(p.name)} · ${variants(p.items.length)}`;
+    const sub = "Оставляйте заметки и реакции, чтобы быстрее выбрать вместе"; // польза, а не даты (Katya 30.11)
     if (!inv) {
       inv = document.createElement("div");
       inv.className = "fw-inv";
@@ -1294,14 +1294,13 @@
           .join("")}
       </div>
       <div class="fw-inv__sheet">
-        <span class="fw-inv__cover"><img src="${ASSETS}together/couple.jpg" alt="" /></span>
+        <span class="fw-inv__cover fw-inv__cover--bubble"><img src="${ASSETS}together/invite-bubble.png" alt="" /></span>
         <button class="fw-inv__close" type="button" data-inv="later" aria-label="Закрыть">${TI.close}</button>
         <div class="fw-inv__title">${PEOPLE[p.creator].name} зовёт выбирать квартиру вместе</div>
         <div class="fw-inv__sub">${sub}</div>
         <label class="fw-field fw-inv__name"><span>Как вас зовут?</span><input type="text" placeholder="Имя" autocomplete="given-name" maxlength="24" /></label>
         <div class="fw-inv__hint">Под этим именем вас увидит ${PEOPLE[p.creator].name}</div>
         <button class="fw-btn fw-btn--primary" type="button" data-inv="join" disabled>Присоединиться</button>
-        <button class="fw-btn fw-btn--secondary" type="button" data-inv="later">Не сейчас</button>
         <div class="fw-inv__consent">Нажимая «Присоединиться», вы соглашаетесь, что участники подборки увидят ваше имя и оценки</div>
       </div>`;
     const nameIn = $(".fw-inv__name input", inv);

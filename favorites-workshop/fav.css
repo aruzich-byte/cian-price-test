@@ -4497,3 +4497,22 @@ i.fw-metro,
 .fw-added__av--emoji {
   font-size: 14px;
 }
+
+/* Приглашение (Katya 30.11): сверху аватар с «+» в пилюле, выступает над шторкой как в референсе; без «Не сейчас» */
+.fw-inv__cover.fw-inv__cover--bubble {
+  top: -17px;
+  width: 156px;
+  height: 75px;
+  margin-left: -78px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+}
+.fw-inv__cover--bubble img {
+  border: 0;
+  border-radius: 0;
+  object-fit: contain;
+}
+.fw-inv__sheet:has(.fw-inv__cover--bubble) {
+  padding-top: 82px;
+}
