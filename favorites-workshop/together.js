@@ -805,7 +805,13 @@
         const id = card.dataset.listingId;
         card.insertAdjacentHTML("beforeend", footHtml(p, id).replace('class="fw-mc__foot"', 'class="fw-mc__foot fw-mc__foot--n4"'));
         const gal = card.querySelector(".card__gallery");
-        if (gal && !gal.querySelector(".fw-added")) gal.insertAdjacentHTML("beforeend", addedLabel(p, id));
+        if (gal && !gal.querySelector(".fw-added")) {
+          gal.insertAdjacentHTML("beforeend", addedLabel(p, id));
+          // Лейбл живёт на первом фото и уезжает вместе с ним при свайпе (Katya 30.11)
+          const lab = gal.querySelector(".fw-added");
+          const tr = gal.querySelector(".card__gallery-track");
+          if (tr && lab) tr.addEventListener("scroll", () => { lab.style.transform = `translateX(${-tr.scrollLeft}px)`; }, { passive: true });
+        }
       });
     }
   }
