@@ -4303,3 +4303,33 @@ i.fw-metro,
   padding-bottom: 100%;
   aspect-ratio: auto;
 }
+
+/* ---------- Все снеки одинаковые (Katya 30.11): скругление 16, фон #041D3F, текст белый regular, действие semibold ---------- */
+:root {
+  --snackbar-bg: #041d3f;
+  --snackbar-text: #ffffff;
+}
+.fw-toast,
+.fw-toast.fw-toast--saved,
+.expand-snack {
+  padding: 14px 16px;
+  gap: 12px;
+  border-radius: 16px;
+  background: #041d3f;
+  color: #fff;
+  font: 400 15px/20px var(--font-family);
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.fw-toast .fw-toast__act,
+.fw-toast.fw-toast--saved .fw-toast__act {
+  padding: 0;
+  color: #fff;
+  font: 600 15px/20px var(--font-family);
+}
+.fw-toast--saved .fw-toast__act::before,
+.fw-toast__ico,
+.fw-toast__timer {
+  display: none;
+}
