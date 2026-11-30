@@ -833,20 +833,25 @@
         <span class="fw-new__col">${colHtml()}</span>
         ${covers.length > 1 ? `<span class="fw-new__swap">${CI_SWAP}</span>` : ""}
       </button>
-      <div class="fw-new__title">Новая подборка</div>
+      <div class="fw-new__title">Создайте подборку</div>
       <label class="fw-new__field"><input type="text" value="${esc(names[0])}" maxlength="40" placeholder="Название" aria-label="Название" /><button type="button" class="fw-new__clear" data-clear aria-label="Очистить">${TI.close}</button></label>
       <div class="fw-sugg">${names.map((n, i) => `<button class="fw-sugg__chip${i === 0 ? " is-on" : ""}" type="button" data-name="${esc(n)}">${esc(n)}</button>`).join("")}</div>
-      ${daily ? `<div class="fw-new__dates">${LI.cal}<span><b>${DATES[SEARCH.dates].short} · ${SEARCH.guests} ${plural(SEARCH.guests, ["гость", "гостя", "гостей"])}</b><span>Даты и гости из поиска, поменять можно в подборке</span></span></div>` : ""}
-      <div class="fw-together">
+      <label class="fw-together fw-together--toggle">
         <span class="fw-together__pair fw-brand-pill"><img class="fw-av" src="${PEOPLE[store.me].img}" alt="" /><span class="fw-av fw-av--plus">${IC.plus}</span></span>
-        <span><b>Выбирать вместе</b><span>Позовите близкого — оценивайте варианты вдвоём, без чата</span></span>
-      </div>
+        <span class="fw-together__row"><span class="fw-together__txt"><b>Совместный поиск</b><span>Выбирайте квартиру вдвоём</span></span><input class="fw-switch" type="checkbox" data-together aria-label="Совместный поиск" /></span>
+      </label>
       <div class="fw-new__btns">
         <button class="fw-btn fw-btn--primary" type="button" data-create="solo">Создать</button>
-        <button class="fw-btn fw-btn--secondary" type="button" data-create="together">Поделиться</button>
       </div>`, "fw-sheet--new");
     const input = $("input", wrap);
     const syncBtns = () => wrap.querySelectorAll("[data-create]").forEach((b) => (b.disabled = !input.value.trim()));
+    // Тогл «Совместный поиск» (Katya 30.11): включён — «Создать и позвать», выключен — «Создать»
+    const tg = $("[data-together]", wrap);
+    tg.addEventListener("change", () => {
+      const b = $("[data-create]", wrap);
+      b.dataset.create = tg.checked ? "together" : "solo";
+      b.textContent = tg.checked ? "Создать и позвать" : "Создать";
+    });
     input.addEventListener("input", () => {
       wrap.querySelectorAll("[data-name]").forEach((b) => b.classList.toggle("is-on", b.dataset.name === input.value));
       syncBtns();
