@@ -880,7 +880,7 @@
       if (listingId && !store.saved.includes(listingId)) FW.setSaved(listingId, true);
       close();
       if (listingId && go.dataset.create === "solo") {
-        FW.toast(`Подборка «${p.name}» создана`);
+        FW.toast(`Сохранено в «${p.name}»`, { label: "Изменить", run: () => openPick(listingId) }, 0, { cls: "fw-toast--saved", icon: App.ICONS.heartFilled });
         if (FW.tab === "fav") FW.rerender();
         return;
       }
@@ -1045,23 +1045,37 @@
   function remember(p, id) {
     store.lastPick = { pid: p.id, deal: dealOf(id) };
   }
-  // Без «Все сохранённые» (Katya 27.11) у сохранения всегда есть подборка: последняя из этого поиска,
-  // а если её нет — подборка по умолчанию для типа сделки (создаётся сама, переименовать можно в «⋯»)
-  const DEFAULT_NAME = { daily: "Посуточно в СПб", long: "Аренда в СПб" };
-  function defaultPodborka(deal) {
-    let p = store.podborki.find((x) => x.auto === deal && x.members.includes(store.me));
-    if (!p) {
-      p = ensure({ id: "p" + Date.now(), auto: deal, name: DEFAULT_NAME[deal], items: [], type: deal, dates: SEARCH.dates, guests: SEARCH.guests, members: [store.me], creator: store.me });
-      store.podborki.unshift(p);
-    }
-    return p;
+  function askWhere(id) {
+    const mine = store.podborki.filter((x) => x.members.includes(store.me));
+    setTimeout(() => {
+      if (mine.length) openPick(id);
+      else openCreate(id, dealOf(id) === "daily");
+      // шторку закрыли — если объявление так и не попало в подборку, оно не сохранено
+      const t = setInterval(() => {
+        if (document.querySelector(".fw-sheet-wrap")) return;
+        clearInterval(t);
+        if (store.podborki.some((x) => x.items.includes(id)) || !store.saved.includes(id)) return;
+        FW.setSaved(id, false);
+        document.querySelectorAll(`.card[data-listing-id="${id}"]`).forEach(FW.syncCardHeart);
+        document.querySelectorAll(`[data-tg="fav"][data-id="${id}"], .fw-mini__heart[data-id="${id}"]`).forEach((b) => {
+          b.classList.remove("is-active");
+          if (b.dataset.tg === "fav") b.innerHTML = App.ICONS.heart20;
+        });
+        if (FW.tab === "fav") FW.rerender();
+      }, 200);
+    }, 350); // сначала доигрывает анимация сердечка
   }
   function autoSave(id) {
     const lp = store.lastPick;
     const top = stack[stack.length - 1] || {};
     let p = FW.tab === "fav" && top.type === "podborka" && store.podborki.find((x) => x.id === top.id); // сердце внутри подборки — в неё же
     if (!p) p = lp && lp.deal === dealOf(id) && store.podborki.find((x) => x.id === lp.pid && x.members.includes(store.me));
-    if (!p) p = defaultPodborka(dealOf(id));
+    if (!p) {
+      // Как в Airbnb (Katya 30.11): подборки сами не создаются. Первое сердце — шторка «Новая подборка»,
+      // если подборки уже есть, но ни одна не подходит, — выбор подборки. Закрыли, ничего не выбрав, — сердце снимается.
+      askWhere(id);
+      return null;
+    }
     remember(p, id);
     if (p.items.includes(id)) return p;
     p.items.unshift(id);
