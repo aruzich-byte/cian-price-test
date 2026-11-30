@@ -4581,3 +4581,23 @@ i.fw-metro,
   border-radius: 50%;
   object-fit: cover;
 }
+/* Пиксель в пиксель по «ком бабл.png» (536×258 → 156×75, ×0,291) */
+.fw-bubble .fw-bubble__o { width: 130px; border-radius: 37.5px; }
+.fw-bubble .fw-bubble__y { left: 26px; width: 130px; border-radius: 37.5px; background: #f1af12; }
+.fw-bubble .fw-bubble__o { background: #f5631a; }
+.fw-inv__cover.fw-inv__cover--bubble img.fw-bubble__av,
+.fw-bubble .fw-bubble__av { top: 7px; left: 7px; width: 61px; height: 61px; }
+.fw-bubble .fw-bubble__plus { top: 7px; left: 47px; width: 61px; height: 61px; background: #0054fd; }
+.fw-bubble .fw-bubble__plus svg { display: none; }
+.fw-bubble .fw-bubble__plus::before,
+.fw-bubble .fw-bubble__plus::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 29.4px;
+  height: 3.5px;
+  margin: -1.75px 0 0 -14.7px;
+  background: #fff;
+}
+.fw-bubble .fw-bubble__plus::after { transform: rotate(90deg); }
