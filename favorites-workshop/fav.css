@@ -4601,3 +4601,14 @@ i.fw-metro,
   background: #fff;
 }
 .fw-bubble .fw-bubble__plus::after { transform: rotate(90deg); }
+
+/* Эмодзи гостей (🐸 🦀) в аватарах участников были 11px, как буква, — до нормального размера (Katya 02.12) */
+.fw-av--emoji {
+  font-size: 20px;
+  line-height: 1;
+  font-weight: 400;
+}
+.fw-pick__avs .fw-av--emoji,
+.fw-mc__avs .fw-av--emoji {
+  font-size: 15px;
+}
