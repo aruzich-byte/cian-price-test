@@ -14,7 +14,7 @@
     anya: { name: "Аня", img: ASSETS + "together/anya.jpg", f: true },
     dima: { name: "Дима", img: ASSETS + "together/dima.jpg" },
     // гости из веба без аккаунта — аватар-эмодзи, как в макете Katya «Избранное iOS» (Figma 425-59070)
-    frog: { name: "Гость", emoji: "🐸", bg: "#74D6FD" },
+    frog: { name: "Гость", emoji: "🐸", bg: "#F5631A" },
     crab: { name: "Гость", emoji: "🦀", bg: "#0095FF" },
   };
   const AV_BG = ["#74D6FD", "#0095FF"];
