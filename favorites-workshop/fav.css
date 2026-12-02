@@ -96,7 +96,7 @@
 }
 @media (max-width: 480px) {
   .fw-scroll {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--fw-sat, env(safe-area-inset-top));
   }
 }
 
@@ -143,7 +143,7 @@
 }
 @media (max-width: 480px) {
   .fw-home__top {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--fw-sat, env(safe-area-inset-top));
   }
 }
 .fw-grid {
@@ -762,8 +762,8 @@
 }
 @media (max-width: 480px) {
   .fw-cd__head {
-    padding-top: env(safe-area-inset-top);
-    height: calc(56px + env(safe-area-inset-top));
+    padding-top: var(--fw-sat, env(safe-area-inset-top));
+    height: calc(56px + var(--fw-sat, env(safe-area-inset-top)));
   }
 }
 .fw-cd__head-right {
@@ -1491,7 +1491,7 @@
 }
 @media (max-width: 480px) {
   .fw-pb__head {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--fw-sat, env(safe-area-inset-top));
   }
 }
 .fw-pb__bar {
@@ -3623,16 +3623,16 @@
 }
 @media (max-width: 480px) {
   .fw-hero {
-    padding-top: env(safe-area-inset-top);
+    padding-top: var(--fw-sat, env(safe-area-inset-top));
   }
   .fw-hero__img {
     height: calc(100% - 44px);
   }
   .fw-lv {
-    padding-top: calc(178px + env(safe-area-inset-top));
+    padding-top: calc(178px + var(--fw-sat, env(safe-area-inset-top)));
   }
   .fw-lv__tolist {
-    top: calc(108px + env(safe-area-inset-top));
+    top: calc(108px + var(--fw-sat, env(safe-area-inset-top)));
   }
 }
 /* карточка выбранного пина — у нижнего края, шторки списка в этой версии нет */
@@ -4625,4 +4625,20 @@ i.fw-metro,
 .fw-pick__avs .fw-av--emoji,
 .fw-mc__avs .fw-av--emoji {
   font-size: 15px;
+}
+
+/* Встраивание в чужой прототип через iframe (?embed=1, «Концепты» у Ани, Katya 02.12).
+   В iframe нет системного статус-бара iPhone и env(safe-area-inset-top) = 0, поэтому
+   показываем свой статус-бар 44px — он красится вместе с шапкой (синий в подборке). */
+@media (max-width: 480px) {
+  html.fw-embed {
+    --fw-sat: 44px;
+  }
+  html.fw-embed .statusbar,
+  html.fw-embed .filters-modal__statusbar {
+    display: flex;
+  }
+  html.fw-embed .header {
+    top: 44px;
+  }
 }

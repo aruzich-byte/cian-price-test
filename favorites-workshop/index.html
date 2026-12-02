@@ -403,6 +403,8 @@
     <script>
       (function () {
         var u = new URL(location.href);
+        // ?embed=1 — открыт внутри чужого макета телефона (iframe): рисуем свой статус-бар
+        if (u.searchParams.get("embed") === "1") document.documentElement.classList.add("fw-embed");
         if (!u.searchParams.get("deal")) {
           u.searchParams.set("deal", "daily");
           history.replaceState(null, "", u);
