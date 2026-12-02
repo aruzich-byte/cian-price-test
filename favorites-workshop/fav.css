@@ -4608,6 +4608,20 @@ i.fw-metro,
   line-height: 1;
   font-weight: 400;
 }
+/* На iPhone эмодзи съезжали вверх: метрики строки брались от Inter. Берём шрифт эмодзи
+   и центрируем глиф сеткой по всему кругу (Katya 02.12) */
+.fw-av--emoji,
+.fw-tile-av--emoji,
+.fw-added__av--emoji,
+.fw-bubble__av--emoji {
+  display: inline-grid !important;
+  place-items: center;
+  overflow: hidden;
+  padding: 0;
+  text-align: center;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-style: normal;
+}
 .fw-pick__avs .fw-av--emoji,
 .fw-mc__avs .fw-av--emoji {
   font-size: 15px;
