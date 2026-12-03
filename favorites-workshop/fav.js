@@ -1152,3 +1152,41 @@
   }
   setInterval(syncStatusBar, 300);
 })();
+
+// «Настройка прототипа» (Katya 03.12): круглой кнопки нет, панель открывается только
+// тройным тапом по пустой (белой) области экрана. Тройной тап из main.js срабатывает
+// на любые нажатия, поэтому здесь считаем свои «пустые» тапы и закрываем панель,
+// если её открыли тапами по кнопкам, карточкам, фото или карте.
+(function () {
+  const screen = document.querySelector(".phone-frame__screen");
+  const panel = document.getElementById("prototype-panel");
+  if (!screen || !panel) return;
+  const INTERACTIVE = "a,button,input,textarea,select,label,img,svg,video,canvas,ymaps,[role=button],[data-listing-id],.card,.fw-sheet-wrap,.prototype-panel";
+  const isBlank = (t) => {
+    if (!(t instanceof Element) || !screen.contains(t) || t.closest(INTERACTIVE)) return false;
+    for (let el = t; el && el !== screen; el = el.parentElement) if (getComputedStyle(el).cursor === "pointer") return false;
+    return true;
+  };
+  let taps = [];
+  let allow = false;
+  window.addEventListener(
+    "click",
+    (e) => {
+      const now = Date.now();
+      if (isBlank(e.target)) {
+        taps = taps.filter((t) => now - t < 600);
+        taps.push(now);
+      } else taps = [];
+      allow = taps.length >= 3;
+      if (allow) taps = [];
+      setTimeout(() => (allow = false), 0);
+    },
+    true
+  );
+  let wasOpen = panel.classList.contains("is-open");
+  new MutationObserver(() => {
+    const open = panel.classList.contains("is-open");
+    if (open && !wasOpen && !allow) panel.classList.remove("is-open");
+    wasOpen = panel.classList.contains("is-open");
+  }).observe(panel, { attributes: true, attributeFilter: ["class"] });
+})();
