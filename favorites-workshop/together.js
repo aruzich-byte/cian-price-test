@@ -705,6 +705,12 @@
     const sh = pb && $(".fw-pb__sheet", pb);
     if (!sh) return;
     let move = 0, base = 0, touchY = null, wheelT;
+    // Высота синей шапки — список в полном экране начинается под ней и заезжает за неё при скролле (Katya 03.12)
+    const head = $(".fw-pb__head", pb);
+    const syncHead = () => head && pb.style.setProperty("--fw-pb-head", head.offsetHeight + "px");
+    syncHead();
+    requestAnimationFrame(syncHead);
+    window.addEventListener("resize", syncHead);
     const is = (v) => pb.classList.contains("is-" + v);
     const maxTop = () => pb.clientHeight - 72;
     const begin = () => {

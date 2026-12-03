@@ -4647,3 +4647,13 @@ i.fw-metro,
 .prototype-panel-fab {
   display: none !important;
 }
+
+/* Полный экран подборки: шторка от самого верха, без зазора с картой под синей шапкой —
+   список просто заходит за шапку при скролле (Katya 03.12) */
+.fw-pb.is-expanded .fw-pb__sheet,
+.fw-in-podborka .fw-pb.is-expanded .fw-pb__sheet {
+  top: 0;
+  padding-top: calc(var(--fw-pb-head, 114px) + 40px);
+  border-radius: 0;
+  box-shadow: none;
+}
