@@ -4662,3 +4662,20 @@ i.fw-metro,
   transition: top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), padding-top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
     border-radius 0.3s ease, box-shadow 0.3s ease;
 }
+
+/* Прототип на телефоне: долгое нажатие на сердечко не выделяет текст и не зовёт системное меню (Katya 03.12).
+   В полях ввода выделение остаётся. */
+.phone-frame__screen,
+.phone-frame__screen * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.phone-frame__screen input,
+.phone-frame__screen textarea,
+.phone-frame__screen [contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}

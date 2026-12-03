@@ -1190,3 +1190,10 @@
     wasOpen = panel.classList.contains("is-open");
   }).observe(panel, { attributes: true, attributeFilter: ["class"] });
 })();
+
+// Без выделения текста при долгом нажатии (iOS иногда выделяет соседний текст даже при user-select: none)
+(function () {
+  const editable = (t) => t instanceof Element && t.closest("input, textarea, [contenteditable='true']");
+  document.addEventListener("selectstart", (e) => { if (!editable(e.target)) e.preventDefault(); }, true);
+  document.addEventListener("contextmenu", (e) => { if (!editable(e.target) && e.target instanceof Element && e.target.closest(".phone-frame__screen")) e.preventDefault(); }, true);
+})();
