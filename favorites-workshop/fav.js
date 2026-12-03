@@ -1134,16 +1134,43 @@
   // Статус-бар iPhone на экране «Домой» (status-bar-style default): цвет — из theme-color.
   // В шапке подборки — её синий, на остальных экранах — белый с тёмными часами (Katya 27.11).
   const themeMeta = document.querySelector('meta[name="theme-color"]');
-  function topColor() {
-    const el = document.elementFromPoint(window.innerWidth / 2, 2);
-    const hero = el && el.closest(".fw-hero");
-    if (hero) return "#1f5ff5";
+  // Под открытой шторкой затемнение тоже красит статус-бар: смешиваем цвет под ним с подложкой,
+  // иначе сверху появлялась белая полоса (Katya 03.12)
+  const parseRgb = (c) => (c.match(/[\d.]+/g) || []).map(Number);
+  function baseColor(el) {
+    if (el && el.closest(".fw-hero")) return "#1f5ff5";
     const head = el && el.closest(".fw-pb__head");
     if (head) {
       const c = getComputedStyle(head).backgroundColor;
       return c && c !== "rgba(0, 0, 0, 0)" ? c : "#0054fd";
     }
     return "#ffffff";
+  }
+  function topColor() {
+    const stack = document.elementsFromPoint(window.innerWidth / 2, 2);
+    const veils = [];
+    let base = null;
+    for (const el of stack) {
+      if (/backdrop|scrim/.test(el.className && el.className.baseVal === undefined ? el.className : "")) {
+        const cs = getComputedStyle(el);
+        const [r, g, b2, a = 1] = parseRgb(cs.backgroundColor);
+        const k = a * parseFloat(cs.opacity || "1");
+        if (k > 0) veils.push([r, g, b2, k]);
+        continue;
+      }
+      if (el.closest(".fw-sheet-wrap") && !el.closest(".fw-pb__head, .fw-hero")) continue;
+      base = baseColor(el);
+      break;
+    }
+    if (!base) base = baseColor(null);
+    if (!veils.length) return base;
+    let [r, g, b2] = base.startsWith("#") ? [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16)) : parseRgb(base);
+    for (const [vr, vg, vb, k] of veils.reverse()) {
+      r = r * (1 - k) + vr * k;
+      g = g * (1 - k) + vg * k;
+      b2 = b2 * (1 - k) + vb * k;
+    }
+    return "#" + [r, g, b2].map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
   }
   function syncStatusBar() {
     if (!themeMeta) return;
