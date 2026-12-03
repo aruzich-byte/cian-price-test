@@ -4657,3 +4657,8 @@ i.fw-metro,
   border-radius: 0;
   box-shadow: none;
 }
+/* Без мигания при переходе половина ⇄ полный экран: отступ под шапку едет вместе со шторкой */
+.fw-pb .fw-pb__sheet {
+  transition: top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), padding-top 0.3s cubic-bezier(0.2, 0.8, 0.2, 1),
+    border-radius 0.3s ease, box-shadow 0.3s ease;
+}
